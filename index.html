@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>민원 처리 기한 계산기 (교육용 가상 자료)</title>
+<style>
+  :root{
+    --navy:#2f6b4f; --navy-2:#4e9a5e; --ink:#24302a; --muted:#5f6f63;
+    --line:#d5e3cc; --bg:#f4f9ef; --card:#ffffff;
+    --ok:#2f7d4f; --warn:#a85a00; --bad:#c2412b;
+    --banner:#ffeee6; --banner-line:#e8603c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); line-height:1.6;
+    font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  }
+  .banner{
+    background:var(--banner); border-bottom:2px solid var(--banner-line);
+    color:#6b4300; text-align:center; padding:10px 16px; font-weight:700; font-size:14px;
+  }
+  header{background:linear-gradient(135deg,var(--navy),var(--navy-2)); color:#fff; padding:28px 20px}
+  .wrap{max-width:920px; margin:0 auto}
+  .head-row{display:flex; align-items:center; gap:18px}
+  .mascot{width:96px; height:96px; flex:0 0 96px; object-fit:contain; background:#fff; border-radius:50%; padding:6px; box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  @media (max-width:560px){ .mascot{width:72px; height:72px; flex-basis:72px} }
+  header h1{margin:0 0 6px; font-size:24px}
+  header p{margin:0; opacity:.92; font-size:14px}
+  main{
+    max-width:920px; margin:24px auto; padding:0 16px 40px;
+    display:grid; gap:20px; grid-template-columns:1fr;
+  }
+  @media (min-width:760px){ main{grid-template-columns:1fr 1fr} .full{grid-column:1 / -1} }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:20px; box-shadow:0 1px 2px rgba(20,40,70,.05);
+  }
+  .card h2{font-size:16px; margin:0 0 14px; color:var(--navy)}
+  .field{margin-bottom:16px}
+  label{display:block; font-weight:700; font-size:14px; margin-bottom:6px}
+  input[type=date], input[type=number], select, textarea{
+    width:100%; padding:10px 12px; border:1px solid #b8c3d1; border-radius:8px;
+    font:inherit; font-size:15px; background:#fff; color:var(--ink);
+  }
+  textarea{min-height:96px; resize:vertical}
+  input:focus, select:focus, textarea:focus, button:focus{outline:3px solid #9cbde6; outline-offset:1px}
+  .hint{font-size:12px; color:var(--muted); margin-top:4px}
+  .unit{font-size:14px; color:var(--muted); margin-left:8px; white-space:nowrap}
+  .row{display:flex; align-items:center}
+  .row input{flex:1}
+  .btns{display:grid; grid-template-columns:2fr 1fr; gap:8px; margin-top:4px}
+  .btns-2{margin-top:8px}
+  button{
+    background:var(--navy); color:#fff; border:0; border-radius:8px; padding:12px 16px;
+    font:inherit; font-weight:700; font-size:15px; cursor:pointer;
+  }
+  button:hover{background:var(--navy-2)}
+  button.ghost{background:#fff; color:var(--navy); border:1px solid #b8c3d1}
+  button.ghost:hover{background:#eef3fa}
+  button.small{padding:8px 12px; font-size:14px; width:auto}
+  button.danger{background:#fff; color:var(--bad); border:1px solid #e3b5b5}
+  button.danger:hover{background:#fbeeee}
+  button.linkbtn{background:none; color:var(--bad); padding:4px 6px; font-size:13px; border:0}
+  button.linkbtn:hover{background:#fbe9e9}
+  .err{color:var(--bad); font-size:13px; margin-top:10px; min-height:1.2em}
+  .msg{color:var(--ok); font-size:13px; margin-top:8px; min-height:1.2em}
+  .results{display:grid; gap:12px; grid-template-columns:1fr 1fr}
+  @media (max-width:560px){ .results{grid-template-columns:1fr} }
+  .stat{border:1px solid var(--line); border-radius:10px; padding:16px; background:#fbfcfe}
+  .stat .k{font-size:13px; color:var(--muted)}
+  .stat .v{font-size:22px; font-weight:800; color:var(--navy); margin-top:4px}
+  .stat .s{font-size:13px; margin-top:4px}
+  .status-ok{color:var(--ok)} .status-warn{color:var(--warn)} .status-bad{color:var(--bad)}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+  .chip{font-size:13px; border:1px solid #c7d3e3; background:#f0f5fb; border-radius:999px; padding:4px 10px}
+  .chip.end{background:var(--navy); color:#fff; border-color:var(--navy)}
+  ul.rules{margin:0; padding-left:20px; font-size:14px}
+  ul.rules li{margin-bottom:6px}
+  .footer{font-size:12px; color:var(--muted); text-align:center; margin-top:4px}
+  .muted{color:var(--muted); font-size:13px}
+  .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px}
+  .toolbar .left, .toolbar .right{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .check{display:flex; gap:6px; align-items:center; font-size:14px; font-weight:700; cursor:pointer; margin:0}
+  .check input{width:16px; height:16px; margin:0}
+  .sum{font-size:14px; color:var(--muted)}
+  .tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:10px}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th, td{padding:10px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap}
+  th{background:#f3f6fb; color:var(--navy); font-weight:700}
+  tr:last-child td{border-bottom:0}
+  tr.over td{background:#fdf3f3}
+  .badge{display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700}
+  .badge.over{background:#fbe3e3; color:var(--bad)}
+  .badge.today{background:#fdf0cf; color:var(--warn)}
+  .badge.ok{background:#dff3e7; color:var(--ok)}
+</style>
+</head>
+<body>
+
+<div class="banner">교육용 가상 자료 · 실제 민원 처리 기준이 아니며, 실무 적용 전 관련 법령과 기관 기준을 확인하세요</div>
+
+<header>
+  <div class="wrap head-row">
+    <img class="mascot" alt="계산기를 든 초록 공룡 캐릭터" src="data:image/png;base64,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">
+    <div>
+      <h1>민원 처리 기한 계산기</h1>
+    <p>민원 유형과 접수일을 입력하면 처리 기한과 남은 근무일을 계산하고, 여러 건을 모아 기한 경과 여부를 확인합니다.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>입력</h2>
+
+    <div class="field">
+      <label for="type">민원 유형</label>
+      <select id="type"></select>
+      <div class="hint" id="typeNote"></div>
+    </div>
+
+    <div class="field">
+      <label for="receipt">접수일</label>
+      <input type="date" id="receipt" value="2026-12-01">
+      <div class="hint">이 날은 셈에 넣지 않고, 다음 날부터 셉니다.</div>
+    </div>
+
+    <div class="field">
+      <label for="period">처리기간</label>
+      <div class="row">
+        <input type="number" id="period" min="1" max="365" step="1" value="5">
+        <span class="unit">근무일</span>
+      </div>
+      <div class="hint">토요일·일요일과 아래 휴무일을 뺀 날 수입니다. 직접 고치면 민원 유형은 '직접 입력'으로 바뀝니다.</div>
+    </div>
+
+    <div class="field">
+      <label for="holidays">휴무일 (한 줄에 하나, YYYY-MM-DD)</label>
+      <textarea id="holidays" placeholder="예)&#10;2026-12-03&#10;2026-12-25">2026-12-03</textarea>
+      <div class="hint">쉼표로 구분해서 입력해도 됩니다. 예시의 휴무일은 가상 값입니다.</div>
+    </div>
+
+    <div class="btns">
+      <button id="calcBtn" type="button">기한 계산하기</button>
+      <button id="resetBtn" type="button" class="ghost">예시 불러오기</button>
+    </div>
+    <div class="btns btns-2">
+      <button id="addBtn" type="button" class="ghost" style="grid-column:1 / -1">이 입력을 건 목록에 추가</button>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="msg" id="caseMsg" role="status"></div>
+  </section>
+
+  <section class="card">
+    <h2>계산 규칙</h2>
+    <ul class="rules">
+      <li>접수일 다음 날부터 계산합니다.</li>
+      <li>토요일, 일요일, 입력한 휴무일은 셈에서 제외합니다.</li>
+      <li>처리 기한은 처리기간만큼 근무일을 센 마지막 날입니다.</li>
+      <li>남은 근무일은 오늘 다음 날부터 처리 기한까지 근무일 수입니다(기한일 포함).</li>
+      <li>기한 경과는 처리 기한이 오늘보다 이전인 경우입니다.</li>
+      <li>건 목록은 이 브라우저에만 저장되며, 교육용 예시 건은 가상 데이터입니다.</li>
+    </ul>
+  </section>
+
+  <section class="card full" id="resultCard">
+    <h2>계산 결과</h2>
+    <div class="results">
+      <div class="stat">
+        <div class="k">처리 기한</div>
+        <div class="v" id="deadline">-</div>
+        <div class="s muted" id="deadlineNote"></div>
+      </div>
+      <div class="stat">
+        <div class="k">남은 근무일</div>
+        <div class="v" id="remain">-</div>
+        <div class="s" id="status"></div>
+      </div>
+    </div>
+
+    <div style="margin-top:18px">
+      <div class="muted" id="countNote"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+
+  <section class="card full" id="listCard">
+    <h2>건 목록</h2>
+    <div class="toolbar">
+      <div class="left">
+        <label class="check"><input type="checkbox" id="overdueOnly"> 기한 지난 건만 보기</label>
+      </div>
+      <div class="right">
+        <span class="sum" id="sum"></span>
+        <button id="excelBtn" type="button" class="small ghost">엑셀로 내려받기</button>
+        <button id="clearBtn" type="button" class="small danger">전체 삭제</button>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>접수일</th>
+            <th>민원 유형</th>
+            <th>처리기간</th>
+            <th>처리 기한</th>
+            <th>상태</th>
+            <th>삭제</th>
+          </tr>
+        </thead>
+        <tbody id="caseBody"></tbody>
+      </table>
+    </div>
+    <div class="hint" style="margin-top:10px">기한 순으로 정렬합니다. 건을 추가할 때 입력한 휴무일이 그 건의 계산에 함께 저장됩니다.</div>
+  </section>
+  <section class="card full" id="reportCard">
+    <h2>주간 보고 문장</h2>
+    <div class="toolbar">
+      <div class="left">
+        <span class="sum">건 목록이 바뀌면 문장이 자동으로 다시 만들어집니다. 직접 고친 뒤 복사할 수도 있습니다.</span>
+      </div>
+      <div class="right">
+        <button id="regenBtn" type="button" class="small ghost">문장 새로 만들기</button>
+        <button id="copyBtn" type="button" class="small">문장 복사</button>
+      </div>
+    </div>
+    <textarea id="reportText" style="min-height:240px; font-size:14px; line-height:1.7"></textarea>
+    <div class="msg" id="copyMsg" role="status"></div>
+  </section>
+</main>
+
+<div class="footer">교육용 가상 자료 · 주무관 실습용 · 개인정보를 입력하지 않습니다</div>
+
+<script>
+  (function () {
+    var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+    var KEY = 'minwon-deadline-cases-v1';
+    var $ = function (id) { return document.getElementById(id); };
+
+    // 교육용 가상 값입니다. 실제 처리기간은 관련 법령과 기관 기준을 확인하세요.
+    var TYPES = {
+      info:      { label: '정보공개 청구', days: 10 },
+      suggest:   { label: '건의·질의',     days: 7 },
+      complaint: { label: '불편 신고',     days: 5 },
+      objection: { label: '이의신청',      days: 14 }
+    };
+
+    // 교육용 가상 예시 건 (목록이 비어 있을 때 처음 한 번 불러옵니다)
+    var SAMPLE = [
+      { id: 's1', receipt: '2026-11-16', type: '정보공개 청구', period: 10, holidays: '' },
+      { id: 's2', receipt: '2026-11-25', type: '건의·질의',     period: 7,  holidays: '' },
+      { id: 's3', receipt: '2026-12-01', type: '불편 신고',     period: 5,  holidays: '2026-12-03' },
+      { id: 's4', receipt: '2026-12-02', type: '이의신청',      period: 14, holidays: '2026-12-03' }
+    ];
+
+    function parseYMD(s) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s).trim());
+      if (!m) return null;
+      var y = +m[1], mo = +m[2] - 1, d = +m[3];
+      var date = new Date(y, mo, d);
+      if (date.getFullYear() !== y || date.getMonth() !== mo || date.getDate() !== d) return null;
+      return date;
+    }
+    function keyOf(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function fmt(d) {
+      return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DAYS[d.getDay()] + ')';
+    }
+    function short(d) {
+      return (d.getMonth() + 1) + '/' + d.getDate() + '(' + DAYS[d.getDay()] + ')';
+    }
+    function today() {
+      var now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+    function parseHolidays(str) {
+      var set = {}, bad = [];
+      String(str).split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean)
+        .forEach(function (s) {
+          var d = parseYMD(s);
+          if (d) set[keyOf(d)] = true; else bad.push(s);
+        });
+      return { set: set, bad: bad };
+    }
+    function isWorkFn(hol) {
+      return function (d) { return d.getDay() !== 0 && d.getDay() !== 6 && !hol[keyOf(d)]; };
+    }
+    // 접수일 다음 날부터 근무일 n일을 세어 처리 기한을 구합니다.
+    function computeDeadline(rec, n, hol) {
+      var isWork = isWorkFn(hol);
+      var cur = new Date(rec.getFullYear(), rec.getMonth(), rec.getDate());
+      var count = 0, counted = [];
+      while (count < n) {
+        cur.setDate(cur.getDate() + 1);
+        if (isWork(cur)) { count++; counted.push(new Date(cur)); }
+      }
+      return { deadline: cur, counted: counted };
+    }
+    function judge(deadline) {
+      var t = today();
+      if (t > deadline) return 'over';
+      if (t.getTime() === deadline.getTime()) return 'today';
+      return 'ok';
+    }
+    // 오늘 다음 날부터 기한일까지(기한일 포함) 근무일 수
+    function remainingOf(deadline, hol) {
+      var isWork = isWorkFn(hol);
+      var t = today(), r = 0;
+      if (t > deadline) return 0;
+      while (t < deadline) {
+        t.setDate(t.getDate() + 1);
+        if (isWork(t)) r++;
+      }
+      return r;
+    }
+
+    function typeLabel() {
+      var k = $('type').value;
+      return k && TYPES[k] ? TYPES[k].label : '직접 입력';
+    }
+
+    function fillTypeOptions() {
+      var sel = $('type');
+      var blank = document.createElement('option');
+      blank.value = ''; blank.textContent = '직접 입력';
+      sel.appendChild(blank);
+      Object.keys(TYPES).forEach(function (k) {
+        var o = document.createElement('option');
+        o.value = k;
+        o.textContent = TYPES[k].label + ' (가상 ' + TYPES[k].days + '근무일)';
+        sel.appendChild(o);
+      });
+    }
+
+    function applyType() {
+      var k = $('type').value;
+      if (k && TYPES[k]) {
+        $('period').value = TYPES[k].days;
+        $('typeNote').textContent = '교육용 가상 기간입니다. 실제 기간은 관련 법령과 기관 기준으로 확인 필요합니다.';
+      } else {
+        $('typeNote').textContent = '직접 입력한 처리기간을 사용합니다.';
+      }
+      calc();
+    }
+
+    // 입력값으로 결과 카드를 갱신합니다. 오류가 있으면 null을 돌려줍니다.
+    function calc() {
+      var err = $('err');
+      err.textContent = '';
+      $('caseMsg').textContent = '';
+
+      var rec = parseYMD($('receipt').value);
+      if (!rec) { err.textContent = '접수일을 입력해 주세요.'; return null; }
+
+      var n = Number($('period').value);
+      if (!Number.isInteger(n) || n < 1 || n > 365) {
+        err.textContent = '처리기간은 1부터 365 사이의 근무일 수로 입력해 주세요.';
+        return null;
+      }
+
+      var h = parseHolidays($('holidays').value);
+      if (h.bad.length) {
+        err.textContent = '휴무일 형식을 확인해 주세요(YYYY-MM-DD): ' + h.bad.join(', ');
+        return null;
+      }
+
+      var r = computeDeadline(rec, n, h.set);
+      var st = judge(r.deadline);
+      var remaining = remainingOf(r.deadline, h.set);
+      var t = today();
+      var status, cls, note;
+
+      if (st === 'over') {
+        status = '기한이 지났습니다'; cls = 'status-bad';
+        note = '처리 기한(' + short(r.deadline) + ')이 지났습니다.';
+      } else if (st === 'today') {
+        status = '오늘이 처리 기한입니다'; cls = 'status-warn';
+        note = '오늘까지 처리해야 합니다.';
+      } else {
+        status = '처리 진행 중'; cls = 'status-ok';
+        note = '오늘(' + short(t) + ') 기준입니다.';
+      }
+
+      $('deadline').textContent = short(r.deadline);
+      $('deadlineNote').textContent = fmt(r.deadline);
+      $('remain').textContent = (st === 'over' ? 0 : remaining) + '일';
+      $('status').className = 's ' + cls;
+      $('status').textContent = status + ' · ' + note;
+
+      $('countNote').textContent =
+        '접수일 ' + fmt(rec) + ' 다음 날부터 근무일 ' + n + '일을 센 날짜입니다.' +
+        (r.counted.length > 120 ? ' (목록은 생략합니다)' : '');
+
+      var chips = $('chips');
+      chips.innerHTML = '';
+      if (r.counted.length <= 120) {
+        r.counted.forEach(function (d, i) {
+          var span = document.createElement('span');
+          span.className = 'chip' + (i === r.counted.length - 1 ? ' end' : '');
+          span.textContent = (i + 1) + '일차 ' + short(d);
+          chips.appendChild(span);
+        });
+      }
+
+      return { n: n, deadline: r.deadline };
+    }
+
+    // ---- 건 목록 ----
+    function loadCases() {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw === null) return SAMPLE.slice();
+        var arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return SAMPLE.slice();
+      }
+    }
+    function saveCases() {
+      try { localStorage.setItem(KEY, JSON.stringify(cases)); } catch (e) { /* 저장 불가 환경에서는 화면에만 유지 */ }
+    }
+
+    var cases = loadCases();
+
+    function badge(st) {
+      var span = document.createElement('span');
+      span.className = 'badge ' + (st === 'over' ? 'over' : st === 'today' ? 'today' : 'ok');
+      span.textContent = st === 'over' ? '기한 경과' : st === 'today' ? '오늘 마감' : '진행 중';
+      return span;
+    }
+
+    function renderCases() {
+      var tbody = $('caseBody');
+      tbody.innerHTML = '';
+      var overdueOnly = $('overdueOnly').checked;
+
+      var rows = cases.map(function (c) {
+        var rec = parseYMD(c.receipt);
+        if (!rec) return null;
+        var h = parseHolidays(c.holidays).set;
+        var r = computeDeadline(rec, Number(c.period), h);
+        return { c: c, deadline: r.deadline, st: judge(r.deadline) };
+      }).filter(Boolean);
+
+      var overCount = rows.filter(function (x) { return x.st === 'over'; }).length;
+      rows.sort(function (a, b) { return a.deadline - b.deadline; });
+      buildReport(rows);
+      var shown = overdueOnly ? rows.filter(function (x) { return x.st === 'over'; }) : rows;
+
+      $('sum').textContent = '전체 ' + cases.length + '건 · 기한 경과 ' + overCount + '건' +
+        (overdueOnly ? ' · 기한 지난 건만 표시 중' : '');
+
+      lastShown = shown;
+
+      if (!shown.length) {
+        var tr0 = document.createElement('tr');
+        var td0 = document.createElement('td');
+        td0.colSpan = 6;
+        td0.className = 'muted';
+        td0.style.textAlign = 'center';
+        td0.style.padding = '18px';
+        td0.textContent = overdueOnly ? '기한이 지난 건이 없습니다.' : '등록된 건이 없습니다. 위에서 입력 후 "건 목록에 추가"를 눌러 주세요.';
+        tr0.appendChild(td0);
+        tbody.appendChild(tr0);
+        return;
+      }
+
+      shown.forEach(function (x) {
+        var tr = document.createElement('tr');
+        if (x.st === 'over') tr.className = 'over';
+
+        var tdRec = document.createElement('td'); tdRec.textContent = x.c.receipt;
+        var tdType = document.createElement('td'); tdType.textContent = x.c.type;
+        var tdPer = document.createElement('td'); tdPer.textContent = x.c.period + '근무일';
+        var tdDl = document.createElement('td'); tdDl.textContent = short(x.deadline);
+        var tdSt = document.createElement('td'); tdSt.appendChild(badge(x.st));
+        var tdDel = document.createElement('td');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'linkbtn';
+        btn.textContent = '삭제';
+        var id = x.c.id;
+        btn.addEventListener('click', function () {
+          cases = cases.filter(function (c) { return c.id !== id; });
+          saveCases();
+          renderCases();
+        });
+        tdDel.appendChild(btn);
+
+        [tdRec, tdType, tdPer, tdDl, tdSt, tdDel].forEach(function (td) { tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ---- 주간 보고 문장 ----
+    function buildReport(rows) {
+      var total = rows.length;
+      var over = rows.filter(function (x) { return x.st === 'over'; });
+      var todayC = rows.filter(function (x) { return x.st === 'today'; }).length;
+      var ok = rows.filter(function (x) { return x.st === 'ok'; }).length;
+      var L = [];
+
+      L.push('[주간 민원 처리 현황] (교육용 가상 자료)');
+      L.push('기준일: ' + fmt(today()));
+      L.push('');
+      L.push('■ 요약');
+      if (!total) {
+        L.push('- 등록된 건이 없습니다.');
+      } else {
+        L.push('- 전체 ' + total + '건 중 기한 경과 ' + over.length + '건, 오늘 마감 ' + todayC + '건, 진행 중 ' + ok + '건입니다.');
+      }
+      L.push('');
+      L.push('■ 기한 경과 건');
+      if (over.length) {
+        over.forEach(function (x) {
+          L.push('- 접수 ' + x.c.receipt + ' / ' + x.c.type + ' / ' + x.c.period + '근무일 / 처리 기한 ' + short(x.deadline));
+        });
+      } else {
+        L.push('- 없음');
+      }
+      L.push('');
+      L.push('■ 필요 조치');
+      if (over.length) L.push('- 기한 경과 건의 처리 상태와 지연 사유를 확인하고 기록합니다. (조치 기한: [입력 필요])');
+      if (todayC) L.push('- 오늘 마감 건은 오늘 중 처리 여부를 확인합니다.');
+      if (!over.length && !todayC) L.push('- 특이 사항 없음.');
+
+      $('reportText').value = L.join('\n');
+    }
+
+    function copyReport() {
+      var ta = $('reportText');
+      var done = function () { $('copyMsg').textContent = '문장을 복사했습니다. 보고서에 붙여넣으세요.'; };
+      var fail = function () { $('copyMsg').textContent = '자동 복사에 실패했습니다. 문장을 직접 선택해 복사해 주세요.'; };
+      function legacyCopy() {
+        ta.focus();
+        ta.select();
+        try {
+          if (document.execCommand('copy')) done(); else fail();
+        } catch (e) { fail(); }
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(ta.value).then(done, legacyCopy);
+      } else {
+        legacyCopy();
+      }
+    }
+
+    // ---- 엑셀(CSV) 내려받기: 목록에 표시 중인 건을 저장합니다 ----
+    var lastShown = [];
+
+    function csvCell(v) {
+      var s = String(v == null ? '' : v);
+      // 엑셀에서 수식으로 해석되지 않도록 앞에 작은따옴표를 붙입니다.
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function exportCsv() {
+      if (!lastShown.length) {
+        $('copyMsg').textContent = '내려받을 건이 없습니다.';
+        return;
+      }
+      var stLabel = { over: '기한 경과', today: '오늘 마감', ok: '진행 중' };
+      var lines = [['접수일', '민원 유형', '처리기간(근무일)', '휴무일', '처리 기한', '상태']
+        .map(csvCell).join(',')];
+
+      lastShown.forEach(function (x) {
+        var hol = String(x.c.holidays).split(/[\n,]+/).map(function (s) { return s.trim(); })
+          .filter(Boolean).join(', ');
+        lines.push([
+          x.c.receipt, x.c.type, x.c.period, hol, keyOf(x.deadline), stLabel[x.st]
+        ].map(csvCell).join(','));
+      });
+
+      // BOM을 붙여 엑셀에서 한글이 깨지지 않게 합니다.
+      var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var now = today();
+      var stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '민원처리기한_' + stamp + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      $('copyMsg').textContent = lastShown.length + '건을 CSV 파일로 내려받았습니다. 엑셀에서 바로 열 수 있습니다.';
+    }
+
+    function addCase() {
+      var res = calc();
+      if (!res) return;
+      var id = String(Date.now()) + Math.random().toString(36).slice(2, 6);
+      cases.push({
+        id: id,
+        receipt: $('receipt').value,
+        type: typeLabel(),
+        period: res.n,
+        holidays: $('holidays').value
+      });
+      saveCases();
+      renderCases();
+      $('caseMsg').textContent = '건 목록에 추가했습니다.';
+    }
+
+    function clearAll() {
+      if (!cases.length) return;
+      if (!window.confirm('건 목록을 모두 삭제할까요?')) return;
+      cases = [];
+      saveCases();
+      renderCases();
+    }
+
+    // ---- 이벤트 연결 ----
+    fillTypeOptions();
+
+    $('type').addEventListener('change', applyType);
+    $('period').addEventListener('input', function () {
+      $('type').value = '';
+      $('typeNote').textContent = '직접 입력한 처리기간을 사용합니다.';
+    });
+    $('calcBtn').addEventListener('click', calc);
+    $('addBtn').addEventListener('click', addCase);
+    $('resetBtn').addEventListener('click', function () {
+      $('receipt').value = '2026-12-01';
+      $('holidays').value = '2026-12-03';
+      $('type').value = 'complaint';
+      applyType();
+    });
+    $('overdueOnly').addEventListener('change', renderCases);
+    $('clearBtn').addEventListener('click', clearAll);
+    $('copyBtn').addEventListener('click', copyReport);
+    $('excelBtn').addEventListener('click', exportCsv);
+    $('regenBtn').addEventListener('click', renderCases);
+    ['receipt', 'period', 'holidays'].forEach(function (id) {
+      $(id).addEventListener('change', calc);
+    });
+
+    $('type').value = 'complaint';
+    applyType();
+    renderCases();
+  })();
+</script>
+</body>
+</html>
